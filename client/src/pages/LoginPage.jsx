@@ -189,7 +189,9 @@ export default function LoginPage() {
             admin@demo.com (Admin, all regions)<br />
             gov@demo.com (Government, all regions)<br />
             operator@demo.com (Operator, Cairns only)<br />
-            dmo@demo.com (DMO, Gold Coast + Noosa)
+            dmo@demo.com (DMO, Gold Coast + Noosa)<br />
+            recruiter@demo.com (Recruiter, Government view, all regions)<br />
+            tester@demo.com (App tester, DMO view, all regions)
           </div>
         </div>
       </div>

@@ -20,6 +20,42 @@ function isRateLimit(err) {
   );
 }
 
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash';
+const RETRY_DELAYS_MS = [800, 2000];
+
+/** True for transient Gemini overload errors (503 UNAVAILABLE). */
+function isOverloaded(err) {
+  return (
+    err?.status === 503 ||
+    /\b503\b|UNAVAILABLE|overloaded|high demand/i.test(err?.message ?? '')
+  );
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Retries transient 503 overloads with backoff on the primary model, then makes
+ * one attempt on the fallback model before giving up.
+ */
+async function generateWithResilience(request) {
+  const models = [...new Set([INSIGHT_MODEL, FALLBACK_MODEL])];
+  let lastErr;
+  for (const model of models) {
+    const delays = model === INSIGHT_MODEL ? [0, ...RETRY_DELAYS_MS] : [0];
+    for (const delay of delays) {
+      if (delay) await sleep(delay);
+      try {
+        return await genai.models.generateContent({ ...request, model });
+      } catch (err) {
+        if (!isOverloaded(err)) throw err;
+        lastErr = err;
+        logger.warn({ model, delay }, 'Gemini overloaded, retrying');
+      }
+    }
+  }
+  throw lastErr;
+}
+
 /**
  * Call Gemini with the role-framed prompt + the inlined DATA rows, then shape the
  * structured JSON into { narrative, charts[] }. The prompt (insight-prompt.js)
@@ -40,8 +76,7 @@ export async function generateInsight(role, context) {
     { text: `\nDATA:\n${dataText}` },
   ];
 
-  const response = await genai.models.generateContent({
-    model: INSIGHT_MODEL,
+  const response = await generateWithResilience({
     contents: [{ role: 'user', parts }],
     config: { responseMimeType: 'application/json', maxOutputTokens: MAX_OUTPUT_TOKENS },
   });
