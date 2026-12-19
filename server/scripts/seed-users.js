@@ -52,6 +52,18 @@ const DEMO_USERS = [
     role: 'dmo',
     regions: JSON.stringify(['Gold Coast', 'Noosa']),
     tier: 'full'
+  },
+  {
+    email: 'recruiter@demo.com',
+    role: 'government',
+    regions: ALL_REGIONS,
+    tier: 'full'
+  },
+  {
+    email: 'tester@demo.com',
+    role: 'dmo',
+    regions: ALL_REGIONS,
+    tier: 'full'
   }
 ];
 
